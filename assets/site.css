@@ -138,6 +138,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .proj figcaption{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);background:var(--bg);font-size:var(--step-small);line-height:1.4;padding:8px 12px;border-radius:calc(var(--r) - 6px)}
 .proj-pics.two{grid-template-columns:1fr 1fr}
 .proj-pics.two img{aspect-ratio:1179/638}
+.proj-pics.two.r2c img{aspect-ratio:4/3}
+.proj-pics + .proj-pics{margin-top:var(--m)}
 .proj-pics.agri{grid-template-columns:minmax(0,1370fr) minmax(0,941fr)}
 .proj-pics.agri figure:first-child img{aspect-ratio:1370/941}
 .proj-pics.agri figure:last-child img{position:absolute;inset:0;object-position:50% 40%}
