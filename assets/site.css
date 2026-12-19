@@ -4,7 +4,7 @@
 @font-face{font-family:"General Sans";src:url("fonts/font-general-sans-600-normal.woff2") format("woff2");font-weight:600;font-style:normal;font-display:swap}
 
 :root{
-  --bg:#ecebe7; --surface:#e1dfd9; --ink:#38450f; --muted:#535e2c; --field:#38450f; --field-ink:#ecebe7;
+  --bg:#ecebe7; --surface:#e1dfd9; --ink:#38450f; --muted:#535e2c; --txt:#2b2d24; --soft:#5c6440; --field:#38450f; --field-ink:#ecebe7;
   --field-2:#46551c; --field-soft:#dfe5bf;
   --display:"Gambarino",Georgia,serif; --text:"General Sans",system-ui,sans-serif;
   --step-small:clamp(0.8125rem,0.79rem + 0.1vw,0.875rem);

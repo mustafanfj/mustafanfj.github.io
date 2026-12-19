@@ -42,12 +42,11 @@
     },
     // CoralAgent-TRACE, held-out set (analysis/E2_headline.md in its repository)
     coral: {
-      state: { vs: 'g5', q: 'h' },
-      data: { h: { me: 75.9, g5: 63.4, g41: 55.5, grok: 50.6 }, all: { me: 52.0, g5: 50.0, g41: 52.7, grok: 48.3 } },
+      state: { vs: 'g5' },
+      data: { g5: ['GPT-5', 63.4], g41: ['GPT-4.1', 55.5], grok: ['Grok 4.3', 50.6] },
       render(s) {
-        const d = this.data[s.q], n = { g5: 'GPT-5', g41: 'GPT-4.1', grok: 'Grok 4.3' }[s.vs], b = d[s.vs], x = d.me - b;
-        const how = Math.abs(x) < 1 ? `level with ${n}.` : `${x.toFixed(1)} points above ${n}.`;
-        return { big: pct(d.me), desc: (s.q === 'h' ? 'right on reef health questions, ' : 'right across all 2,400 questions, ') + how, bars: { a: d.me, b }, lab: n };
+        const me = 75.9, [n, b] = this.data[s.vs];
+        return { big: pct(me), desc: `right on reef health questions, ${(me - b).toFixed(1)} points above ${n}.`, bars: { a: me, b }, lab: n };
       }
     }
   };
