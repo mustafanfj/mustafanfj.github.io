@@ -12,11 +12,20 @@ function measure() {
   const eh = $('#eh'), ea = $('.ask'); K.push({ s: 13, y: root.scrollHeight - vh - 4 }); W?.frame(13, eh.offsetTop + eh.offsetHeight + 26, ea.offsetTop - 8);
   scroll();
 }
-const ease = k => k * k * (3 - 2 * k);
+// with the world on, a card waits in its place: it shows as he takes his last steps and clears when he sets off
+// (before the first one he only stands and waves, so that card comes sooner)
+let S0 = 0, under = false;
+function arrive(s) {
+  if (!root.classList.contains('fx')) return;
+  const v = s - S0, to = at(scrollY); S0 = s;
+  stops.forEach((sec, n) => { const i = +sec.dataset.i, d = s - i, q = Math.abs(d), c = cards[n].classList; let on = c.contains('in');
+    if (q < .02) on = true; else if (q > (i === 1 && d < 0 ? .3 : .085)) on = false; else if (v) on = v * d < 0;
+    c.toggle('in', on && Math.abs(to - i) < .5 && !(i === 8 && under)); });
+}
 function at(y) { for (let i = 1; i < K.length; i++) if (y <= K[i].y) { const a = K[i - 1], b = K[i]; return a.s === b.s ? a.s : a.s + (b.s - a.s) * Math.max(0, Math.min(1, (y - a.y) / Math.max(1, b.y - a.y))); } return K[K.length - 1].s; }
 function scroll() {
   const y = scrollY, r = sheet.getBoundingClientRect(); W?.to(at(y)); W?.awake(!(r.top <= 40 && r.bottom >= vh));
-  const xh = $('#xh'), tb = xh.offsetTop + xh.offsetHeight + 6; if (!still) cards.forEach(c => { const b = c.getBoundingClientRect(), top = parseFloat(c.style.getPropertyValue('--t')) || 0; if (b.bottom > -50 && b.top < vh + 50) { const lim = phone.matches ? vh * .34 : vh * .2, t0 = c.parentElement.matches('.beat') && !root.classList.contains('nogl') ? tb : 0, k = Math.max(0, Math.min(1, t0 ? (b.top - t0) / Math.max(30, Math.min(120, (parseFloat(c.dataset.top) || 300) - t0 - 4)) : (b.bottom - lim * .55) / lim)); c.style.opacity = k < 1 ? ease(k) : ''; } });
+  under = r.top < 40; arrive(S0);
   back.hidden = !(up.getBoundingClientRect().bottom < 60 && r.bottom > vh * .75); let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * .62) cur = i; }); links.forEach((a, i) => { a.classList.toggle('past', i < cur); i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
 }
 // jump so that the card lands pinned; far jumps cut instead of racing past everything
@@ -53,11 +62,13 @@ $$('.reel button').forEach(b => b.addEventListener('click', () => { set = [...b.
 $('#mb').addEventListener('click', e => { const b = e.target.closest('.fg button,.clips button,.gal button'); if (b) { set = b.dataset.vid || b.closest('.gal') ? [...b.parentElement.children] : [b]; n = set.indexOf(b); put(); dlg.showModal(); } });
 dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-x]')) return dlg.close(); const d = e.target.closest('[data-d]'); if (d) { n = (n + +d.dataset.d + set.length) % set.length; put(); } }); dlg.addEventListener('keydown', e => { if (set.length > 1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { n = (n + (e.key === 'ArrowRight' ? 1 : -1) + set.length) % set.length; put(); } });
 addEventListener('papers', () => measure());
+// tabbing to a card that is still waiting takes him there
+cards.forEach((c, n) => c.addEventListener('focusin', () => { if (root.classList.contains('fx') && !c.classList.contains('in')) go(stops[n]); }));
 
 $('#copy').addEventListener('click', async e => { const b = e.target; try { await navigator.clipboard.writeText('mustafanfj@gmail.com'); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#eh')); b.textContent = 'Selected'; } setTimeout(() => b.textContent = 'Copy email', 2200); });
 // the whole map comes last, with every place on it one tap away
 const pins = $$('#pins a').map(a => [a, a.dataset.at.split(',').map(Number)]); let mapOn = false, closing = false, xp = false;
-const onFrame = s => { if (xp !== (s > 8.7 && s < 11.35)) root.classList.toggle('xp', xp = !xp); if (closing !== s > 12.72) root.classList.toggle('close', closing = s > 12.72); if (s > 12.6) pins.forEach(([a, p]) => { const [x, y] = W.at(...p); a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }); if (mapOn !== s > 12.93) root.classList.toggle('map', mapOn = s > 12.93); };
+const onFrame = s => { arrive(s); if (xp !== (s > 8.7 && s < 11.35)) root.classList.toggle('xp', xp = !xp); if (closing !== s > 12.72) root.classList.toggle('close', closing = s > 12.72); if (s > 12.6) pins.forEach(([a, p]) => { const [x, y] = W.at(...p); a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }); if (mapOn !== s > 12.93) root.classList.toggle('map', mapOn = s > 12.93); };
 
 measure();
 // the opening: name and buggy, then the world, then his wave, then the page. Any scroll or key skips ahead.
@@ -65,4 +76,4 @@ const ride = $('#ride'), step = k => ride?.style.setProperty('--k', k), open = (
 for (const e of ['wheel', 'touchmove', 'keydown']) addEventListener(e, open, { once: true, passive: true });
 import('./world.js').then(m => m.start($('#world'), { step, onFrame, landed: open, still, small: phone.matches || matchMedia('(pointer: coarse)').matches }))
   .then(async w => { const left = 1100 - (performance.now() - since); if (root.classList.contains('load') && !still && left > 0) await new Promise(f => setTimeout(f, left)); return w; })
-.then(w => { W = w; W.show(shows[0].dataset.src); measure(); w.go(); root.classList.add('on'); clearTimeout(window.late); if (still) open(); setTimeout(open, 10000); setTimeout(() => ride?.remove(), 1300); if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) { const j = () => { measure(); go(t, 'now'); }; window.openPaper?.(t.id); j(); document.readyState === 'complete' ? setTimeout(j, 350) : addEventListener('load', () => setTimeout(j, 350)); } } if (location.search.startsWith('?test')) window.__w = w; }).catch(e => { console.warn(e); ride?.remove(); open(); root.classList.add('nogl'); });
+.then(w => { W = w; W.show(shows[0].dataset.src); if (!still) root.classList.add('fx'); measure(); w.go(); root.classList.add('on'); clearTimeout(window.late); if (still) open(); setTimeout(open, 10000); setTimeout(() => ride?.remove(), 1300); if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) { const j = () => { measure(); go(t, 'now'); }; window.openPaper?.(t.id); j(); document.readyState === 'complete' ? setTimeout(j, 350) : addEventListener('load', () => setTimeout(j, 350)); } } if (location.search.startsWith('?test')) window.__w = w; }).catch(e => { console.warn(e); ride?.remove(); open(); root.classList.add('nogl'); });
