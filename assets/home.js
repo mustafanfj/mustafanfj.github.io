@@ -22,7 +22,7 @@ function scroll() {
   if (still) lift = cards.some(c => { const q = c.getBoundingClientRect(); return q.top < vh * .6 && q.bottom > vh * .3; }) ? 1 : 0; else cards.forEach((c, n) => { const t = c.getBoundingClientRect().top, top = +c.dataset.top; if (t > vh + 50 && n) return;
     const last = n === cards.length - 1, out = t < top - 1 ? 1 - unit((top - t - vh * .1) / (vh * (last ? .4 : .2))) : 1; c.style.opacity = out < 1 ? ease(out) : '';
     lift = Math.max(lift, t >= top ? n ? ease(unit((vh - t) / (vh - top))) : 1 : last ? 1 : ease(out)); });
-  W?.to(at(y), lift); if (talkOn && lift > .25) hush(); W?.awake(!(r.top <= 40 && r.bottom >= vh));
+  W?.to(at(y), lift); if (talkOn && lift > .25 && !asking) hush(); W?.awake(!(r.top <= 40 && r.bottom >= vh));
   back.hidden = !(up.getBoundingClientRect().bottom < 60 && r.bottom > vh * .75); let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * .62) cur = i; }); links.forEach((a, i) => { a.classList.toggle('past', i < cur); i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
 }
 // jump so that the card lands pinned; far jumps cut instead of racing past everything
@@ -69,8 +69,8 @@ addEventListener('papers', () => measure());
 
 $('#copy').addEventListener('click', async e => { const b = e.target; try { await navigator.clipboard.writeText('mustafanfj@gmail.com'); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#eh')); b.textContent = 'Selected'; } setTimeout(() => b.textContent = 'Copy email', 2200); });
 // the whole map comes last, with every place on it one tap away
-const pins = $$('#pins a').map(a => [a, a.dataset.at.split(',').map(Number)]); let mapOn = false, closing = false, xp = false;
-const onFrame = (s, play) => { chat(s, play); follow(s); if (xp !== (s > 8.7 && s < 11.35)) root.classList.toggle('xp', xp = !xp); if (closing !== s > 12.72) root.classList.toggle('close', closing = s > 12.72); if (s > 12.6) pins.forEach(([a, p]) => { const [x, y] = W.at(...p); a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }); if (mapOn !== s > 12.93) root.classList.toggle('map', mapOn = s > 12.93); };
+const pins = $$('#pins a').map(a => [a, a.dataset.at.split(',').map(Number)]); let mapOn = false, closing = false, xp = false, mailOn = false;
+const onFrame = (s, play) => { chat(s, play); follow(s); if (xp !== (s > 8.7 && s < 11.35)) root.classList.toggle('xp', xp = !xp); if (closing !== s > 12.72) root.classList.toggle('close', closing = s > 12.72); if (mailOn !== s > 12.94) root.classList.toggle('mailin', mailOn = s > 12.94); if (s > 12.6) pins.forEach(([a, p]) => { const [x, y] = W.at(...p); a.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }); if (mapOn !== s > 12.93) root.classList.toggle('map', mapOn = s > 12.93); };
 
 
 /* ---- the sky follows the journey; the page takes its colours from it ---- */
@@ -80,8 +80,12 @@ function onSky(c, n, lum) { root.style.setProperty('--sky', c); root.style.setPr
 /* ---- he talks on the way; every line is something he can stand behind ---- */
 const SAY = [, 'This is where I study. Come on, I’ll show you a robot.', 'That same year, I was also building a startup.', 'Next stop. Mind the tomatoes.', 'Hop in. The coast is on the other side of the country.', 'Back on the road. It gets foggy up here.', 'Cars aren’t the only ones who need to see clearly.', 'Research is better when people can touch it. So I take it out.', 'Here’s where I’ve worked. This way.', 'After that summer, I came back to my own university.', 'And since June, NYU Abu Dhabi too.', 'Which brings me to what’s next.', 'That’s all of it. Thanks for walking with me.'];
 const talk = $('#talk'), tx = talk.firstElementChild; let talkOn = false, said = -1, tw = 0; const hush = () => { if (talkOn) { talkOn = false; talk.classList.remove('in'); } };
-function chat(s, play) { const i = Math.min(12, Math.floor(s)), f = s - i, on = i > 0 && SAY[i] && !play && lift < .25 && (i === 12 ? f > .12 && f < .5 : f > .13 && f < .8) && !root.classList.contains('load');
-  if (!on) return hush(); if (said !== i) { said = i; tx.style.width = ''; tx.textContent = SAY[i]; const g = document.createRange(); g.selectNodeContents(tx); const q = [...g.getClientRects()], k = talkOn ? 1 : .9; tx.style.width = Math.ceil((Math.max(...q.map(c => c.right)) - Math.min(...q.map(c => c.left))) / k) + 34 + 'px'; tw = talk.offsetWidth; } if (!talkOn) { talkOn = true; tw = talk.offsetWidth; talk.classList.add('in'); }
+// when he looks up from a demo, he asks the visitor to take over, with a different line each time
+  const TRY = { 2: 'Tap me and draw it a wall.', 3: 'Tap me and make the baby kick.', 4: 'Tap me and pick a plant.', 5: 'Tap me and ask my agent.', 6: 'Tap me and help the car.', 7: 'Tap me, then move me around.' }, GO = ['Your turn! Tap me.', 'Want to try? Tap me.', 'Go on, press me.', 'You try it. Tap me!', 'Tap me to take over.']; var asking = false, looked = false, askN = -1;
+  function chat(s, play) { const i = Math.min(12, Math.floor(s)), f = s - i, st = Math.round(s), lk = !!W?.looking?.(), ask = lk && !play && TRY[st] && Math.abs(s - st) < .03 && !root.classList.contains('load');
+  if (lk && !looked) askN++; looked = lk; if (asking !== !!ask) { asking = !!ask; himB.classList.toggle('beckon', asking); }
+  const on = ask || (i > 0 && SAY[i] && !play && lift < .25 && (i === 12 ? f > .12 && f < .5 : f > .13 && f < .8) && !root.classList.contains('load')), key = ask ? 'a' + askN : i;
+  if (!on) return hush(); if (said !== key) { said = key; tx.style.width = ''; tx.textContent = ask ? (askN % 2 ? GO[(askN >> 1) % GO.length] : TRY[st]) : SAY[i]; const g = document.createRange(); g.selectNodeContents(tx); const q = [...g.getClientRects()], k = talkOn ? 1 : .9; tx.style.width = Math.ceil((Math.max(...q.map(c => c.right)) - Math.min(...q.map(c => c.left))) / k) + 34 + 'px'; tw = talk.offsetWidth; } if (!talkOn) { talkOn = true; tw = talk.offsetWidth; talk.classList.add('in'); }
   const [x, y] = W.head(), w = innerWidth, X = Math.max(12 + tw / 2, Math.min(w - 12 - tw / 2, x)); talk.style.transform = `translate(${(X - tw / 2).toFixed(1)}px,${Math.max(150, y + 60).toFixed(1)}px)`; talk.style.setProperty('--tx', Math.max(18, Math.min(tw - 18, x - X + tw / 2)).toFixed(1) + 'px'); }
 
 /* ---- press him, and what he was doing is yours to do ---- */
