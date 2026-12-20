@@ -223,16 +223,17 @@ const SEAP = [V(-2.62, 0, 2.25), V(-3.2, 0, 1.9), V(-3.9, 0, 1.75), V(-4.0, 0, 1
 const boatAt = k => { const p = SAIL.getPointAt(clamp(k, 0, 1)), g = SAIL.getTangentAt(clamp(k, .001, 1)); p.y = SEA + .07; return { p, y: Math.atan2(g.x, g.z) }; };
 // every leg is a list of steps; a step knows how long it takes
 function leg(i) {
-  const a = STOPS[i], b = STOPS[i + 1], A = a.spot && at3(a.spot), B = b.spot && at3(b.spot), L = [], walk = P => L.push({ k: 'walk', P, d: pathLen(P) * 1.05 + .05 }), inn = u => L.push({ k: 'in', u, d: .42 }), out = u => L.push({ k: 'out', u, d: .42 }), drive = (u, v) => L.push({ k: 'drive', u, v, d: .35 + Math.abs(v - u) * ROAD.getLength() * .34 });
+  const a = STOPS[i], b = STOPS[i + 1], A = a.spot && at3(a.spot), B = b.spot && at3(b.spot), L = [], walk = P => L.push({ k: 'walk', P, d: pathLen(P) * 1.05 + .05 }), inn = u => L.push({ k: 'in', u, d: .6 }), out = u => L.push({ k: 'out', u, d: .6 }), drive = (u, v) => L.push({ k: 'drive', u, v, d: .35 + Math.abs(v - u) * ROAD.getLength() * .34 });
   const JT = [V(.42, .2, 2.75), V(-2.12, .22, 2.75)], u = PARK[i], v = PARK[i + 1], D = q => onLand(door(q));
+  const VIA = { 2: [[8.62, 2.0]], 3: [[6.27, 3.39, .235], [6.13, 3.37], [6.0, 3.2], [6.02, 1.95]], 4: [[1.86, 1.82]] }, via = n => (VIA[n] || []).map(at3), viaIn = n => via(n).reverse(); // around walls, from where he stands out to the car
   if (i === 0) return [{ k: 'stay', d: 1 }];
-  if (i === 4) { walk([A, D(u)]); inn(u); drive(u, v); out(v); walk([D(v), onLand(V(.9, 0, 2.3)), ...JT]); L.push({ k: 'board', d: .5 }); L.push({ k: 'sail', f: 0, t: 1, d: 1.3 }); return L; }
+  if (i === 4) { walk([A, ...via(4), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), onLand(V(.9, 0, 2.3)), ...JT]); L.push({ k: 'board', d: .5 }); L.push({ k: 'sail', f: 0, t: 1, d: 1.3 }); return L; }
   if (i === 5) { L.push({ k: 'sail', f: 1, t: 0, d: 1.1 }); L.push({ k: 'land', d: .5 }); walk([...JT].reverse().concat(onLand(V(.9, 0, 2.3)), D(u))); inn(u); drive(u, v); return L; }
   if (i === 6) { drive(u, v); out(v); walk([D(v), onLand(V(2.55, 0, -2.4)), B]); return L; }
-  if (i === 7) { walk([A, onLand(V(2.5, 0, -1.6)), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), onLand(V(5.35, 0, -1.6)), onLand(V(5.6, 0, -.1)), onLand(V(6.1, 0, -.15)), V(6.1, .25, -.5), B]); return L; }
-  if (i === 8) { walk([A, V(6.1, .25, -.5), onLand(V(6.1, 0, -.15)), onLand(V(5.6, 0, -.1)), onLand(V(5.35, 0, -1.6)), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), B]); return L; }
+  if (i === 7) { walk([A, onLand(V(2.5, 0, -1.6)), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), onLand(V(5.38, 0, -2.3)), onLand(V(5.35, 0, -1.6)), onLand(V(5.4, 0, -.22)), onLand(V(6.1, 0, -.15)), V(6.1, .25, -.5), B]); return L; }
+  if (i === 8) { walk([A, V(6.1, .25, -.5), onLand(V(6.1, 0, -.15)), onLand(V(5.4, 0, -.22)), onLand(V(5.35, 0, -1.6)), onLand(V(5.38, 0, -2.3)), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), B]); return L; }
   if (i === 12) return [{ k: 'hold', d: 1 }];
-  walk([A, D(u)]); inn(u); drive(u, v); out(v); walk([D(v), B]); return L;
+  walk([A, ...via(i), D(u)]); inn(u); drive(u, v); out(v); walk([D(v), ...viaIn(i + 1), B]); return L;
 }
 const LEGS = STOPS.slice(0, -1).map((_, i) => { const L = leg(i), n = L.reduce((s, q) => s + q.d, 0); let t = 0; for (const q of L) { q.a = t / n; t += q.d; q.b = t / n; } return L; });
 function act(s) { // where everyone is at journey position s
@@ -245,13 +246,18 @@ function act(s) { // where everyone is at journey position s
   else if (q.k === 'walk') { const w = along(q.P, k); p = w.p; y = w.y; pose = 'walk'; walk = pathLen(q.P) * k; }
   else if (q.k === 'drive') { p = seat; y = car.y; pose = 'sit'; drive = 1; }
   else if (q.k === 'sail') { p = deck; y = B.y; pose = 'sail'; }
-  else if (q.k === 'in') { p = hop(D(q.u), seat, k, .32); y = car.y; pose = k > .6 ? 'sit' : 'walk'; }
-  else if (q.k === 'out') { p = hop(seat, D(q.u), k, .32); y = car.y; pose = k < .4 ? 'sit' : 'walk'; }
-  else if (q.k === 'board') { p = hop(J, deck, k, .3); y = -2; pose = 'walk'; } else { p = hop(deck, J, k, .3); y = 1; pose = 'walk'; }
+  else if (q.k === 'in' || q.k === 'out') { // a step to the side of the car, one step up and in while turning to face the road, then down into the seat; out is the same, facing the way he leaves
+    const sd = D(q.u), face = Math.atan2(seat.x - sd.x, seat.z - sd.z), s1 = sd.clone().lerp(V(seat.x, sd.y, seat.z), .4), up = seat.clone().add(V(0, .07, 0)), dA = sd.distanceTo(s1), dB = s1.distanceTo(up);
+    const prev = L[L.indexOf(q) - 1], base = prev?.k === 'walk' ? pathLen(prev.P) : 0;
+    if (q.k === 'in') { if (k < .36) { const e = sm(0, 1, k / .36); p = sd.clone().lerp(s1, e); y = face; pose = 'walk'; walk = base + dA * e; } else if (k < .8) { const e = sm(0, 1, (k - .36) / .44); p = hop(s1, up, e, .07); y = turn(face, car.y, sm(.15, .85, e)); pose = 'walk'; walk = base + dA + dB * e; } else { p = up.clone().lerp(seat, sm(0, 1, (k - .8) / .2)); y = car.y; pose = 'sit'; } }
+    else { const away = face + Math.PI; if (k < .2) { p = seat.clone().lerp(up, sm(0, 1, k / .2)); y = car.y; pose = 'sit'; walk = -(dA + dB); } else if (k < .64) { const e = sm(0, 1, (k - .2) / .44); p = hop(up, s1, e, .07); y = turn(car.y, away, sm(0, .7, e)); pose = 'walk'; walk = -(dA + dB) + dB * e; } else { const e = sm(0, 1, (k - .64) / .36); p = s1.clone().lerp(sd, e); y = away; pose = 'walk'; walk = -dA + dA * e; } }
+  }
+  else if (q.k === 'board') { const prev = L[L.indexOf(q) - 1]; p = hop(J, deck, sm(0, 1, k), .14); y = -2; pose = k > .92 ? 'sail' : 'walk'; walk = (prev?.P ? pathLen(prev.P) : 0) + J.distanceTo(deck) * k; } else { p = hop(deck, J, sm(0, 1, k), .14); y = 1; pose = k < .08 ? 'sail' : 'walk'; walk = -J.distanceTo(deck) * (1 - k); }
   if (near >= 0) { const S = STOPS[near]; pose = S.pose; if (S.spot) { p = at3(S.spot); y = S.yaw; } else if (near === 5) { p = deck; y = -.5; } }
   return { p, y, pose, walk, car, u, boat: B, boatK: boat, drive, i, f, near };
 }
 const mixn = (a, b, k) => a + (b - a) * k;
+const turn = (a, b, k) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return a + d * k; };
 
 export async function start(canvas, { still = false, small = false, seen = false, onFrame, onSky = () => {}, tell = () => {}, step = () => {}, landed = () => {} } = {}) {
   const nap = k => { step(k); return new Promise(f => setTimeout(f, 16)); }; await nap(.45);
