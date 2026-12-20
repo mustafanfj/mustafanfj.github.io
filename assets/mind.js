@@ -1,0 +1,44 @@
+// Tools for showing what a model does while it does it: it reads real pixels, finds shapes in them, and draws its work on a floating screen.
+import { T, clamp, sm, V } from './kit.js';
+export const TEAL = '#35c79a', CORAL = '#f25a3c', AMBER = '#f5b13c', NIGHT = '#0f211f', PAPER = '#fffdf6', SANS = '"General Sans",system-ui,sans-serif';
+export const mix = (a, b, k) => a + (b - a) * k, back = k => 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2, unit = x => clamp(x, 0, 1);
+export const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+export const UI = []; // screens and rings that are drawn last, over everything
+// segmentation: which pixels pass the test, and the outline around each group of them
+export function regions(px, W, H, test, min = 12) {
+  let m = new Float32Array(W * H), n = 0; for (let i = 0; i < m.length; i++) if (test(px[i * 4], px[i * 4 + 1], px[i * 4 + 2], px[i * 4 + 3])) { m[i] = 1; n++; }
+  for (let p = 0; p < 2; p++) { const o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, c = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const a = x + i, b = y + j; if (a >= 0 && b >= 0 && a < W && b < H) { s += m[b * W + a]; c++; } } o[y * W + x] = s / c; } m = o; }
+  const g = (x, y) => x < 0 || y < 0 || x >= W || y >= H ? 0 : m[y * W + x], lp = (a, b) => (.5 - a) / (b - a), seg = new Map(), PAIR = { 1: 'LT', 2: 'TR', 3: 'LR', 4: 'RB', 5: 'LTRB', 6: 'TB', 7: 'LB', 8: 'BL', 9: 'BT', 10: 'TRBL', 11: 'BR', 12: 'RL', 13: 'RT', 14: 'TL' };
+  for (let y = -1; y < H; y++) for (let x = -1; x < W; x++) { const a = g(x, y), b = g(x + 1, y), c = g(x + 1, y + 1), d = g(x, y + 1), k = (a > .5) | (b > .5) << 1 | (c > .5) << 2 | (d > .5) << 3; if (!PAIR[k]) continue;
+    const E = { T: () => [`h${x},${y}`, x + lp(a, b), y], B: () => [`h${x},${y + 1}`, x + lp(d, c), y + 1], L: () => [`v${x},${y}`, x, y + lp(a, d)], R: () => [`v${x + 1},${y}`, x + 1, y + lp(b, c)] }; for (let i = 0; i < PAIR[k].length; i += 2) { const p = E[PAIR[k][i]](), q = E[PAIR[k][i + 1]](); seg.set(p[0], [p[1], p[2], q[0]]); } }
+  const list = []; while (seg.size) { const first = seg.keys().next().value; let k = first; const P = []; while (seg.has(k)) { const [x, y, nx] = seg.get(k); seg.delete(k); P.push([(x + .5) / W, (y + .5) / H]); k = nx; } let A = 0, cx = 0, cy = 0, l = 0, x0 = 1, y0 = 1, x1 = 0, y1 = 0; P.forEach(([x, y], i) => { const [u, v] = P[(i + 1) % P.length]; A += (x * v - u * y) / 2; cx += x; cy += y; l += Math.hypot(u - x, (v - y) * H / W); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); A = -A; if (A * W * H < min) continue; // holes turn the other way
+    list.push({ P: P.length > 60 ? P.filter((_, i) => i % 2 === 0) : P, a: A, x: cx / P.length, y: cy / P.length, l, bb: [x0, y0, x1, y1] }); }
+  list.sort((a, b) => b.a - a.a); return { n, list, m };
+}
+// how much of each square of the picture holds something: what the model attends to
+export function patches(m, W, H, N, K) { const o = new Float32Array(N * K), bw = W / N, bh = H / K; let top = .001; for (let j = 0; j < K; j++) for (let i = 0; i < N; i++) { let s = 0, c = 0; for (let y = Math.floor(j * bh); y < (j + 1) * bh; y++) for (let x = Math.floor(i * bw); x < (i + 1) * bw; x++) { s += m[y * W + x]; c++; } o[j * N + i] = s / c; top = Math.max(top, s / c); } return o.map(v => v / top); }
+export const loop = (x, r, f) => { x.beginPath(); r.P.forEach(([u, v], i) => { const [a, b] = f(u, v); x[i ? 'lineTo' : 'moveTo'](a, b); }); x.closePath(); };
+// one shape being cut out: the line runs round it, then it fills
+export function cut(x, r, k, f, len, col, w = 5, fill = .42) { if (k <= 0) return; const L = r.l * len; loop(x, r, f); x.lineJoin = x.lineCap = 'round'; x.globalAlpha = fill * sm(.45, 1, k); x.fillStyle = col; x.fill(); x.globalAlpha = 1; x.setLineDash([L * Math.min(1, k * 1.15) + .01, L * 1.2]); x.strokeStyle = PAPER; x.lineWidth = w * 1.9; x.stroke(); x.strokeStyle = col; x.lineWidth = w; x.stroke(); x.setLineDash([]); }
+// the first pass: the picture is read in squares, from top to bottom, and the ones that matter stay lit
+export function sweep(x, X, Y, W, H, N, K, heat, q, inside, off) { const s = q / .95, a = 1 - unit(off), bw = W / N, bh = H / K; if (a <= 0) return; for (let j = 0; j < K; j++) { const d = s * 1.12 - (j + .5) / K; if (d < 0) break; const fl = Math.exp(-d * 9); for (let i = 0; i < N; i++) { const n = j * N + i; if (inside && !inside[n]) continue; const h = heat ? heat[n] : 0; x.globalAlpha = a * (.5 + .3 * h + .2 * fl); x.fillStyle = h > .12 ? `rgb(${mix(90, 255, h) | 0},${mix(70, 130, h) | 0},${mix(60, 70, h) | 0})` : `rgb(${mix(16, 120, fl) | 0},${mix(52, 235, fl) | 0},${mix(48, 190, fl) | 0})`; const g = Math.max(1.5, bw * .07); x.fillRect(X + i * bw + g, Y + j * bh + g, bw - g * 2, bh - g * 2); } } x.globalAlpha = 1; }
+export const pill = (x, X, Y, w, h, r, f) => { x.beginPath(); x.roundRect(X, Y, w, h, r); x.fillStyle = f; x.fill(); };
+export const tick = (x, X, Y, s, col, w) => { x.strokeStyle = col; x.lineWidth = w; x.lineCap = x.lineJoin = 'round'; x.beginPath(); x.moveTo(X - s * .45, Y + s * .02); x.lineTo(X - s * .1, Y + s * .36); x.lineTo(X + s * .5, Y - s * .36); x.stroke(); };
+
+// a flat screen in the world that can be drawn on
+export function board(S, w, h, px) {
+  const c = paper(px, Math.round(px * h / w)), tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.generateMipmaps = false; tx.minFilter = T.LinearFilter; tx.anisotropy = 4;
+  const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false })), g = new T.Group(); m.renderOrder = 20; m.layers.set(1); g.add(m); g.visible = false; S.add(g);
+  return { g, m, w, h, c, x: c.getContext('2d'), W: c.width, H: c.height, up() { tx.needsUpdate = true; }, front(v) { if (m.material.depthTest === !v) return; m.material.depthTest = !v; m.layers.set(v ? 2 : 1); if (v && !UI.includes(g)) UI.push(g); } };
+}
+// a small label: one strong line and one quiet one
+export function label(S, w = 1.1) { const b = board(S, w, w * .36, 640); let was = ''; b.say = (a, s = '', dot = '') => { const k = a + s + dot; if (k === was) return; was = k; const { x, W, H } = b; x.clearRect(0, 0, W, H); x.font = `600 66px ${SANS}`; const wa = x.measureText(a).width; x.font = `500 50px ${SANS}`; const ww = Math.min(W - 8, Math.max(wa + (dot ? 62 : 0), s ? x.measureText(s).width : 0) + 76), hh = s ? H - 10 : 120, y0 = (H - hh) / 2; pill(x, (W - ww) / 2, y0, ww, hh, 54, PAPER); x.textBaseline = 'middle'; x.textAlign = 'left'; const X = (W - ww) / 2 + 38; x.fillStyle = '#26300b'; x.font = `600 66px ${SANS}`; x.fillText(a, X + (dot ? 62 : 0), y0 + (s ? 74 : hh / 2 + 4), W - 80); if (dot) { x.fillStyle = dot; x.beginPath(); x.arc(X + 20, y0 + (s ? 72 : hh / 2), 21, 0, 7); x.fill(); } x.fillStyle = '#5b5f4c'; x.font = `500 50px ${SANS}`; if (s) x.fillText(s, X, y0 + 152, W - 80); b.up(); }; return b; }
+
+// where to press: one ring over each thing, the same size on every screen, marked once it has been looked at
+export function pips(S, spots, size = 30) {
+  const mk = f => { const c = paper(128, 128), x = c.getContext('2d'); f(x); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }, disc = (x, r, c) => { x.fillStyle = c; x.beginPath(); x.arc(64, 64, r, 0, 7); x.fill(); };
+  const TX = [mk(x => { disc(x, 58, 'rgba(38,48,11,.5)'); disc(x, 52, PAPER); disc(x, 17, '#38450f'); }), mk(x => { disc(x, 58, 'rgba(38,48,11,.5)'); disc(x, 52, TEAL); tick(x, 64, 64, 46, '#fff', 12); }), mk(x => { disc(x, 58, 'rgba(38,48,11,.5)'); disc(x, 52, CORAL); x.strokeStyle = '#fff'; x.lineWidth = 12; x.lineCap = 'round'; x.beginPath(); x.moveTo(64, 38); x.lineTo(64, 70); x.moveTo(64, 89); x.lineTo(64, 89.5); x.stroke(); })];
+  const L = spots.map(p => { const m = new T.Sprite(new T.SpriteMaterial({ map: TX[0], transparent: true, depthTest: false, depthWrite: false })); m.renderOrder = 15; m.layers.set(2); UI.push(m); m.visible = false; m.position.copy(p); S.add(m); return { m, p, s: 0, hot: 0 }; }); let k = 0;
+  return { L, mark(i, s) { if (L[i] && L[i].s !== s) { L[i].s = s; L[i].m.material.map = TX[s]; } }, clear() { L.forEach((_, i) => this.mark(i, 0)); }, run(dt, t, on, cam, H, hot = -1) { k += ((on ? 1 : 0) - k) * (1 - Math.exp(-dt * 8)); L.forEach((q, i) => { q.m.visible = k > .02; if (!q.m.visible) return; const d = q.p.distanceTo(cam.position), f = 2 * d * Math.tan(cam.fov * Math.PI / 360) / H, a = q.s ? 1 : 1 + .13 * Math.sin(t * 3.4 + i * .9); q.hot += ((i === hot ? 1 : 0) - q.hot) * Math.min(1, dt * 9); q.m.position.copy(q.p); q.m.position.y += q.s ? 0 : .012 * Math.sin(t * 3.4 + i * .9); q.m.scale.setScalar(size * f * a * k * (1 + .35 * q.hot)); }); } };
+}

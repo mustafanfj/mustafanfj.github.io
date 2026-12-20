@@ -21,13 +21,13 @@ export function dovvi(p, S, mat) {
   const x = 7.35, z = 2.95, y = G0;
   p.add(rbox(2.3, .1, 1.6, .08), C.white, M(x, y + .02, z)); p.add(box(2.05, .012, 1.35), '#f1dfe0', M(x, y + .075, z));
   p.add(rbox(1.9, 1.1, .08, .03), C.dovvi, M(x, y + .62, z - .62)); p.add(rbox(.08, 1.1, .8, .03), '#8f3547', M(x + .95, y + .62, z - .25));
-  const t = sign('Dovvi', 1.1, .46, { bg: null, fg: '#fff6f2', size: .84, two: false }); t.position.set(x - .4, y + .84, z - .55); S.add(t);
+  const t = sign('Dovvi', 1.1, .46, { bg: null, fg: '#fff6f2', size: .84, two: false }); t.position.set(x - .47, y + .84, z - .55); S.add(t);
   p.add(rbox(.95, .42, .36, .04), C.white, M(x + .4, y + .28, z - .3)); for (let i = 0; i < 5; i++) p.add(rbox(.13, .13, .1, .01), i % 2 ? C.dovvi : '#f3d9da', M(x + .05 + i * .16, y + .56, z - .34, i * .1)); for (let i = 0; i < 2; i++) p.add(rbox(.13, .13, .1, .01), C.dovvi, M(x + .13 + i * .17, y + .69, z - .34, -.1));
-  // the wearable, big enough to see
-  p.add(cyl(.24, .28, .3, 36), C.white, M(x + .06, y + .23, z + .12)); const g = new T.Group(), b = new Pile(); b.add(new T.TorusGeometry(.27, .03, 10, 44), '#eadfd6', M(0, 0, 0, 0, [1, 1, 1.9])); for (const s of [-1, 1]) { b.add(lump(.1, 5, 0), C.white, M(s * .13, -.2, .03, 0, [1, .72, 1])); b.add(cyl(.035, .035, .01, 20), C.dovvi, M(s * .13, -.2, .135, 0, 1, Math.PI / 2)); } g.add(b.mesh(mat)); g.position.set(x + .06, y + .68, z + .12); g.scale.setScalar(.84); S.add(g);
+  // the pedestal for the dress form that wears the patches
+  p.add(cyl(.25, .29, .1, 40), C.white, M(x + .06, y + .13, z + .12)); p.add(cyl(.018, .018, .12, 12), C.steel, M(x + .06, y + .22, z + .12));
   // first place
   const cup = (X, Z, k) => { p.add(rbox(.2 * k, .08 * k, .2 * k, .02), C.dark, M(X, y + .12, Z)); p.add(cyl(.02 * k, .05 * k, .12 * k, 14), C.gold, M(X, y + .22, Z)); p.add(new T.CylinderGeometry(.12 * k, .045 * k, .2 * k, 22), C.gold, M(X, y + .37, Z)); for (const s of [-1, 1]) p.add(new T.TorusGeometry(.055 * k, .013 * k, 8, 18), C.gold, M(X + s * .125 * k, y + .39, Z)); }; cup(x + .8, z - .02, 1.1);
-  const c = cheque('150,000 AED', 'First place, P2M 2025'); c.position.set(x + .5, y + .29, z + .56); c.rotation.set(-.22, -.1, 0); S.add(c); return g;
+  const c = cheque('150,000 AED', 'First place, P2M 2025'); c.position.set(x + .62, y + .27, z + .58); c.rotation.set(-.22, -.1, 0); S.add(c); return V(x + .06, y + .2, z + .12);
 }
 function cheque(a, b) { return sign([a, b], .82, .38, { bg: '#fbf6e6', fg: C.ink, size: .62 }); }
 
