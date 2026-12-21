@@ -29,7 +29,9 @@ function scroll() {
 const yOf = sec => { const n = stops.indexOf(sec); if (sec.id === 'hello') return 0; if (n >= 0) return K.find(k => k.pin === sec).y + 24; return sec.getBoundingClientRect().top + scrollY - (sec.classList.contains('pp') ? 150 : 64); };
 function go(sec, how) { const y = yOf(sec), far = Math.abs(y - scrollY) > vh * 2.6; const land = () => { scrollTo({ top: yOf(sec), behavior: 'instant' }); scroll(); W?.jump(at(scrollY), lift); };
   if (how === 'now' || still) return land(); if (!far) return scrollTo({ top: y, behavior: 'smooth' }); if (!W?.hop) { root.classList.add('cut'); return setTimeout(() => { land(); requestAnimationFrame(() => root.classList.remove('cut')); }, 170); }
-  root.classList.add('hop'); const back = () => root.classList.remove('hop'); W.hop(at(y), land, back); setTimeout(back, 2600); } // far: the camera lifts over the island and comes down at the new place while the words fade out and back
+  root.classList.add('hop'); let done = false; const back = () => { if (done) return; done = true; root.classList.remove('hop'); rise(sec); }; W.hop(at(y), land, back); setTimeout(back, 2600); }
+// after a far jump the card rises into place the way it does on the journey, and what is on it follows a beat behind, one piece after another
+function rise(sec) { if (still) return; const c = sec.querySelector('.card') || sec, E = 'cubic-bezier(.22,1,.36,1)'; c.animate([{ opacity: 0, translate: '0 34px' }, { opacity: 1, translate: '0 0' }], { duration: 720, easing: E, fill: 'backwards' }); [...c.children].slice(0, 8).forEach((k, i) => k.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 560, delay: 120 + i * 60, easing: E, fill: 'backwards' })); } // far: the camera lifts over the island and comes down at the new place while the words fade out and back
 const visit = (t, how) => { go(t, how); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); };
 // leaving for the papers remembers the stop, so one press brings you back to it
 const back = $('#back'), up = $('#up'); let from = 'stage';
