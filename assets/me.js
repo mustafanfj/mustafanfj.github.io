@@ -69,6 +69,8 @@ function figure(root, model, patch) {
     talk: { L: [.05, .645, .165, 1, -.9, 0, -.4, 0], R: [.3, .53, .15, .5, -1, -.4, .9, 1], h: [-.02, -.12, 0] },
     carry: { L: [.1, .5, .22, 1, -.7, -.2, -.4, 0], R: [.015, .46, .205, 1, -.8, -.2, -.3, 0], h: [-.04, 0, .03] }, cheer: { L: [.2, .88, .05, 1, -.6, -.1, 1.2, 1], R: [.2, .88, .05, 1, -.6, -.1, 1.2, 1], h: [-.14, 0, -.04] }
   }; P.track = { ...P.carry, h: [-.16, 0, -.01] };
+  // climbing in or out of the car: one hand on the frame, leaning in
+  P.climb = { L: [.13, .6, .2, .8, -.6, -.2, -.3, 1], R: [.17, .4, .13, .6, -.5, -.8, 0, 0], h: [.06, 0, .13] };
   const J = [R0.slice(0, 7), R0.slice(0, 7), 0, 0, 0]; let first = true, stepPh = 0, wA = 0;
   const L1 = B.el, L2 = B.hd, vS = V(), vT = V(), vD = V(), vP = V(), vE = V(), qI = new T.Quaternion(), qW = new T.Quaternion(), DN = V(0, -1, 0);
   let wv = 0, wr = 0; const ZZ = V(0, 0, 1); // a wave is the forearm swinging at the elbow; the hand follows a beat later
@@ -78,7 +80,7 @@ function figure(root, model, patch) {
   return { body, look: lk, drop() { root.remove(fig); body.traverse(m => m.geometry?.dispose()); Object.values(ma).forEach(m => m.dispose()); }, set(pose, place, walk, t, dt, still) {
     const g = P[pose] || P.stand, k = first || still ? 1 : 1 - Math.exp(-dt * (pose === 'greet' || pose === 'ready' ? 5.5 : 9)), kf = first || still ? 1 : 1 - Math.exp(-dt * 11); first = false;
     for (const i of [0, 1]) { const q = i ? g.R : g.L; for (let n = 0; n < 7; n++) J[i][n] += (q[n] - J[i][n]) * k; } for (const n of [0, 1, 2]) J[n + 2] += (g.h[n] - J[n + 2]) * k; gl += (lk.k - gl) * (still ? 1 : 1 - Math.exp(-dt * 7));
-    stepPh = walk * 17; const w0 = pose === 'walk' || pose === 'carry' ? 1 : 0; wA += (w0 - wA) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (wA < .002) wA = 0; const w = wA, wa = pose === 'walk' ? wA : pose === 'carry' ? 0 : wA * .6, br = Math.sin(t * 1.9) * .012;
+    stepPh = walk * 17; const w0 = pose === 'walk' || pose === 'carry' ? 1 : pose === 'climb' ? .7 : 0; wA += (w0 - wA) * (still ? 1 : 1 - Math.exp(-dt * 9)); if (wA < .002) wA = 0; const w = wA, wa = pose === 'walk' ? wA : pose === 'carry' ? 0 : wA * .6, br = Math.sin(t * 1.9) * .012;
     // a real gait: each foot stays planted while the body passes over it, then swings forward, heel down and toe up; the arm on the other side swings with it
     const STR = Math.PI / 34, ft = [0, 1].map(i => { let p = (stepPh / 6.2832 + i * .5) % 1; if (p < 0) p += 1; if (p < .5) return { z: STR - p * 4 * STR, y: 0, r: 0, p }; const u = (p - .5) * 2, e = u * u * (3 - 2 * u); return { z: -STR + 2 * STR * e, y: Math.sin(Math.PI * u) * .034, r: .34 * Math.sin(2 * Math.PI * u) * (u < .5 ? 1 : .7), p }; }), sw = (ft[0].z - ft[1].z) / (2 * STR) * w, side = -Math.sin(2 * Math.PI * ft[0].p) * w;
     A.forEach((a, i) => { const s = i ? 1 : -1, o = J[i].slice(), open = (i ? g.R : g.L)[7]; o[1] += br * .25; if (wa) { const z = ft[1 - i].z / STR; o[2] += z * .12 * wa; o[1] += Math.max(0, z) * .02 * wa; o[0] -= .012 * wa; }
