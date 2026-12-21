@@ -18,12 +18,13 @@ let playing = null, lift = 1; // how much of the view the cards take, 0 to 1: on
 function at(y) { for (let i = 1; i < K.length; i++) if (y <= K[i].y) { const a = K[i - 1], b = K[i]; return a.s === b.s ? a.s : a.s + (b.s - a.s) * Math.max(0, Math.min(1, (y - a.y) / Math.max(1, b.y - a.y))); } return K[K.length - 1].s; }
 function scroll() {
   if (playing) return; // while he is being controlled the journey waits, whatever the page underneath does
-  const y = scrollY, r = sheet.getBoundingClientRect(); lift = 0;
-  if (still) lift = cards.some(c => { const q = c.getBoundingClientRect(); return q.top < vh * .6 && q.bottom > vh * .3; }) ? 1 : 0; else cards.forEach((c, n) => { const t = c.getBoundingClientRect().top, top = +c.dataset.top; if (t > vh + 50 && n) return;
-    const last = n === cards.length - 1, out = t < top - 1 ? 1 - unit((top - t - vh * .1) / (vh * (last ? .4 : .2))) : 1; c.style.opacity = out < 1 ? ease(out) : '';
+  // read every position first, then write: reading after each write made the browser restyle once per card on every scroll event
+  const y = scrollY, r = sheet.getBoundingClientRect(), ts = cards.map(c => c.getBoundingClientRect()), ub = up.getBoundingClientRect().bottom, st = secs.map(q => q.getBoundingClientRect().top); lift = 0;
+  if (still) lift = ts.some(q => q.top < vh * .6 && q.bottom > vh * .3) ? 1 : 0; else cards.forEach((c, n) => { const t = ts[n].top, top = +c.dataset.top; if (t > vh + 50 && n) return;
+    const last = n === cards.length - 1, out = t < top - 1 ? 1 - unit((top - t - vh * .1) / (vh * (last ? .4 : .2))) : 1, o = out < 1 ? ease(out).toFixed(3) : ''; if (c._o !== o) { c._o = o; c.style.opacity = o; }
     lift = Math.max(lift, t >= top ? n ? ease(unit((vh - t) / (vh - top))) : 1 : last ? 1 : ease(out)); });
   W?.to(at(y), lift); if (talkOn && lift > .25 && !asking) hush(); W?.awake(!(r.top <= 40 && r.bottom >= vh));
-  back.hidden = !(up.getBoundingClientRect().bottom < 60 && r.bottom > vh * .75); let cur = 0; secs.forEach((s, i) => { if (s.getBoundingClientRect().top < vh * .62) cur = i; }); links.forEach((a, i) => { a.classList.toggle('past', i < cur); i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
+  const bh = !(ub < 60 && r.bottom > vh * .75); if (back.hidden !== bh) back.hidden = bh; let cur = 0; st.forEach((t, i) => { if (t < vh * .62) cur = i; }); if (cur !== scroll.cur) { scroll.cur = cur; links.forEach((a, i) => { a.classList.toggle('past', i < cur); i === cur ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); }
 }
 // jump so that the card lands pinned; far jumps cut instead of racing past everything
 const yOf = sec => { const n = stops.indexOf(sec); if (sec.id === 'hello') return 0; if (n >= 0) return K.find(k => k.pin === sec).y + 24; return sec.getBoundingClientRect().top + scrollY - (sec.classList.contains('pp') ? 150 : 64); };
@@ -77,8 +78,9 @@ const onFrame = (s, play) => { chat(s, play); follow(s); if (xp !== (s > 8.7 && 
 
 
 /* ---- the sky follows the journey; the page takes its colours from it ---- */
-const meta = $('meta[name=theme-color]'); 
-function onSky(c, n, lum) { root.style.setProperty('--sky', c); root.style.setProperty('--night', n.toFixed(3)); const d = lum < .25; if (d !== root.classList.contains('dim')) root.classList.toggle('dim', d); if (meta) meta.content = c; }
+const meta = $('meta[name=theme-color]'), tint = [$('.bar'), $('.route'), menu].filter(Boolean); let nightV = -1, metaT = 0, metaL = 0;
+// the colour goes only where it is used: setting it on the root made the browser restyle every element on the page, every frame the sky changed
+function onSky(c, n, lum) { root.style.backgroundColor = c; for (const e of tint) e.style.setProperty('--sky', c); if (Math.abs(n - nightV) > .02 || (n > .5) !== (nightV > .5)) { nightV = n; root.style.setProperty('--night', n.toFixed(3)); } const d = lum < .25; if (d !== root.classList.contains('dim')) root.classList.toggle('dim', d); if (meta) { const now = performance.now(); clearTimeout(metaL); if (now - metaT > 250) { metaT = now; meta.content = c; } else metaL = setTimeout(() => { metaT = performance.now(); meta.content = c; }, 260); } }
 
 /* ---- he talks on the way; every line is something he can stand behind ---- */
 const SAY = [, 'This is where I study. Come on, I’ll show you a robot.', 'That same year, I was also building a startup.', 'Next stop. Mind the tomatoes.', 'Hop in. The coast is on the other side of the country.', 'Back on the road. It gets foggy up here.', 'Cars aren’t the only ones who need to see clearly.', 'Research is better when people can touch it. So I take it out.', 'Here’s where I’ve worked. This way.', 'After that summer, I came back to my own university.', 'And since June, NYU Abu Dhabi too.', 'Which brings me to what’s next.', 'That’s all of it. Thanks for walking with me.'];
@@ -114,6 +116,6 @@ measure();
 // the opening: name and buggy, then the world, then his wave, then the page. Any scroll or key skips ahead.
 const ride = $('#ride'), step = k => ride?.style.setProperty('--k', k), open = () => root.classList.remove('load'), since = performance.now(); step(.2);
 for (const e of ['wheel', 'touchmove', 'keydown']) addEventListener(e, open, { once: true, passive: true });
-import('./world.js').then(m => m.start($('#world'), { step, onFrame, onSky, tell, landed: open, still, seen: (() => { try { const v = sessionStorage.seen; sessionStorage.seen = 1; return !!v && !location.search.includes('test'); } catch { return false; } })(), small: phone.matches || matchMedia('(pointer: coarse)').matches }))
+import('./world.js').then(m => m.start($('#world'), { step, onFrame, onSky, tell, landed: open, still, seen: false /* the full opening plays on every visit */, small: phone.matches || matchMedia('(pointer: coarse)').matches }))
   .then(async w => { const left = 1100 - (performance.now() - since); if (root.classList.contains('load') && !still && left > 0) await new Promise(f => setTimeout(f, left)); return w; })
 .then(w => { W = w; W.show(shows[0].dataset.src); measure(); w.go(); root.classList.add('on'); clearTimeout(window.late); if (still) open(); setTimeout(open, 14000); setTimeout(() => ride?.remove(), 1300); if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) { const j = () => { measure(); go(t, 'now'); }; window.openPaper?.(t.id); j(); document.readyState === 'complete' ? setTimeout(j, 350) : addEventListener('load', () => setTimeout(j, 350)); } } if (location.search.startsWith('?test')) window.__w = w; }).catch(e => { console.warn(e); ride?.remove(); open(); root.classList.add('nogl'); });
