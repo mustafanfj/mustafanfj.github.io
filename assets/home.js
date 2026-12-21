@@ -28,7 +28,8 @@ function scroll() {
 // jump so that the card lands pinned; far jumps cut instead of racing past everything
 const yOf = sec => { const n = stops.indexOf(sec); if (sec.id === 'hello') return 0; if (n >= 0) return K.find(k => k.pin === sec).y + 24; return sec.getBoundingClientRect().top + scrollY - (sec.classList.contains('pp') ? 150 : 64); };
 function go(sec, how) { const y = yOf(sec), far = Math.abs(y - scrollY) > vh * 2.6; const land = () => { scrollTo({ top: yOf(sec), behavior: 'instant' }); scroll(); W?.jump(at(scrollY), lift); };
-  if (how === 'now' || still) return land(); if (!far) return scrollTo({ top: y, behavior: 'smooth' }); root.classList.add('cut'); setTimeout(() => { land(); requestAnimationFrame(() => root.classList.remove('cut')); }, 170); }
+  if (how === 'now' || still) return land(); if (!far) return scrollTo({ top: y, behavior: 'smooth' }); if (!W?.hop) { root.classList.add('cut'); return setTimeout(() => { land(); requestAnimationFrame(() => root.classList.remove('cut')); }, 170); }
+  root.classList.add('hop'); W.hop(at(y), () => { land(); setTimeout(() => root.classList.remove('hop'), 260); }); } // far: the camera lifts over the island and comes down at the new place while the words fade out and back
 const visit = (t, how) => { go(t, how); t.setAttribute('tabindex', '-1'); t.focus({ preventScroll: true }); };
 // leaving for the papers remembers the stop, so one press brings you back to it
 const back = $('#back'), up = $('#up'); let from = 'stage';
