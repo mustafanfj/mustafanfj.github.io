@@ -1,0 +1,16 @@
+.doc{max-width:920px;margin:0 auto;padding:clamp(28px,5vw,72px) clamp(20px,4vw,48px) 96px}
+.bar{justify-content:space-between;padding-inline:clamp(20px,4vw,48px)}
+.bar .btn{min-height:44px}
+.wordmark{text-decoration:none}
+.doc h1{font:400 clamp(2rem,1.4rem + 2.6vw,3.25rem)/1.08 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.doc h2{font:400 1.75rem/1.15 var(--display);margin:44px 0 12px}
+.by{margin-top:18px}.ven{color:var(--muted);margin-top:4px}
+.doc figure{margin-top:32px}.doc figure img{width:100%;border-radius:14px;background:#fff}
+.tx{max-width:40em;margin-top:32px;color:var(--txt)}.tx h2{color:var(--ink)}.tx p+p{margin-top:14px}
+.tx ul{list-style:disc;padding-left:1.2em;display:grid;gap:10px}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.tx .go{margin-top:44px}
+.go a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;background:var(--surface);color:var(--ink);font-size:16px;font-weight:500;text-decoration:none}
+.go .main{background:var(--ink);color:var(--bg)}
+.ab{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px;align-items:center}.ab img{border-radius:18px}
+.ar{font-size:1.5rem;color:var(--muted);text-align:left;margin-top:8px}.ld{font-size:var(--step-lead);line-height:1.4;margin-top:18px}
+@media(max-width:700px){.ab{grid-template-columns:1fr;gap:24px}.ab img{width:180px;order:-1}}
