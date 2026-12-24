@@ -1,6 +1,6 @@
 // Where one of his machines looks, the world turns into its answer: healthy is green, trouble lights up.
-import { T, C } from './kit.js?v=b0792dbc';
-import { UI } from './mind.js?v=b0792dbc';
+import { T, C } from './kit.js?v=c03d6e00';
+import { UI } from './mind.js?v=c03d6e00';
 const KIND = { leaf: 1, leaf2: 1, leaf3: 1, pink: 1, rose: 1, amber: 1, lilac: 1, tomato: 1, sick: 2, bleach: 2, sand: 0, sand2: 0, wet: 0, bed: 0, cut: 0, cut2: 0, soil: 0, road: 0 };
 export function lens({ S, r, cam, pal }) {
   const o = new T.Vector3(), U = { o: { value: o }, R: { value: 0 }, t: { value: 0 }, pal: { value: pal } }, over = new T.ShaderMaterial({ side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: U,

@@ -2,7 +2,7 @@
 html{scroll-padding-top:76px;background:var(--bg)}body{overflow-x:clip;background:none}
 h1,h2,h3,h4{margin:0;font-weight:400;text-wrap:balance}p{text-wrap:pretty}:target{outline:none}
 #snap{position:fixed;left:0;top:60px;width:100%;height:calc(100lvh - 60px);z-index:1;pointer-events:none;display:none;transform-origin:50% 55%;will-change:opacity,transform}#world{position:fixed;left:0;top:60px;width:100%;height:calc(100lvh - 60px);z-index:1;pointer-events:none;opacity:0;transition:opacity .7s ease}.on #world{opacity:1}
-.nogl #world{display:none}.nogl body::before{content:"";position:fixed;inset:64px 0 0;background:url(world.webp?v=b0792dbc) 60% 30%/cover;z-index:-1}
+.nogl #world{display:none}.nogl body::before{content:"";position:fixed;inset:64px 0 0;background:url(world.webp?v=c03d6e00) 60% 30%/cover;z-index:-1}
 .bar{z-index:6;gap:20px;padding-inline:clamp(20px,4vw,48px);min-height:64px}.bl{font-weight:500;text-decoration:none;font-size:15px;min-height:44px;display:flex;align-items:center}.bar .btn{min-height:44px}
 
 .route{position:fixed;z-index:5;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column}
@@ -212,3 +212,7 @@ body::after{display:none}
 .fine .stop::after,.fine .beat::after{height:12svh}
 /* on a computer each card is a sheet of its own, drawn once and then only moved */
 .fine .card{will-change:transform}
+/* the big name leaves with the loading screen, so nothing covers the flight, and rises again as the drone reaches him, just ahead of the card */
+.on:not(.hold):not(.greet) .hello h1 span{opacity:0;transition:opacity .55s ease .1s}
+.on.greet .hello h1 span{animation:rise .95s var(--ease-out) backwards}.on.greet .hello h1 span:nth-child(2){animation-delay:.09s}@keyframes rise{from{opacity:0;transform:translateY(36px)}}
+@media(prefers-reduced-motion:reduce){.on .hello h1 span,.on.greet .hello h1 span{animation:none!important;transition:none!important}}

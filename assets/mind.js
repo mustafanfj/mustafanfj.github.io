@@ -1,5 +1,5 @@
 // Tools for showing what a model does while it does it: it reads real pixels, finds shapes in them, and draws its work on a floating screen.
-import { T, clamp, sm, V, ctx2, live } from './kit.js?v=b0792dbc';
+import { T, clamp, sm, V, ctx2, live } from './kit.js?v=c03d6e00';
 export const TEAL = '#35c79a', CORAL = '#f25a3c', AMBER = '#f5b13c', NIGHT = '#0f211f', PAPER = '#fffdf6', SANS = '"General Sans",system-ui,sans-serif';
 export const mix = (a, b, k) => a + (b - a) * k, back = k => 1 + 2.3 * (k - 1) ** 3 + 1.3 * (k - 1) ** 2, unit = x => clamp(x, 0, 1);
 export const paper = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

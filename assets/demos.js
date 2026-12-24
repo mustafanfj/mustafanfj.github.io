@@ -1,6 +1,6 @@
 // Three longer stories: a leaf read on both sides, a reef whose answers come with their evidence, and a baby's kick picked out of a moving signal.
-import { T, C, clamp, sm, V, Pile, M, cyl, rod, ball, rbox, TO, ctx2, live } from './kit.js?v=b0792dbc';
-import { UI, mix, back, unit, paper, regions, patches, sweep, cut, loop, board, label, pill, tick, TEAL, CORAL, AMBER, NIGHT, PAPER, SANS } from './mind.js?v=b0792dbc';
+import { T, C, clamp, sm, V, Pile, M, cyl, rod, ball, rbox, TO, ctx2, live } from './kit.js?v=c03d6e00';
+import { UI, mix, back, unit, paper, regions, patches, sweep, cut, loop, board, label, pill, tick, TEAL, CORAL, AMBER, NIGHT, PAPER, SANS } from './mind.js?v=c03d6e00';
 const patch = (S, mat, f) => { const p = new Pile(), g = new T.Group(); f(p); const m = p.mesh(mat); g.add(m); S.add(g); return g; };
 export const glow = (c, s) => { const a = document.createElement('canvas'); a.width = a.height = 64; const x = a.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, c + 'ff'); g.addColorStop(.25, c + 'b0'); g.addColorStop(1, c + '00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const m = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(a), transparent: true, depthWrite: false, opacity: 0 })); m.material.map.colorSpace = T.SRGBColorSpace; m.scale.setScalar(s); m.renderOrder = 9; m.layers.set(1); return m; };
 

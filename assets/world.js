@@ -1,11 +1,11 @@
 // The world: an open stretch of the Emirates from Al Ain to the Gulf and back, with one road through it, filmed like a scene.
-import { T, C, R, clamp, sm, V, Pile, M, box, cyl, ball, lump, tube, rod, rbox, sign } from './kit.js?v=b0792dbc';
-import { table } from './table.js?v=b0792dbc';
-import { me as makeMe, buggy } from './me.js?v=b0792dbc';
-import { playground, VIEWS } from './play.js?v=b0792dbc';
-import { lens } from './lens.js?v=b0792dbc';
-import { trail, finish, boards } from './places.js?v=b0792dbc';
-import { K as KS, SEA, G0, AIR, land, coast, r1, r2, roadLine, get, picture, PHONE, stuff, outside, rest as goHome, lensStack, curtain, breathe } from './film.js?v=b0792dbc';
+import { T, C, R, clamp, sm, V, Pile, M, box, cyl, ball, lump, tube, rod, rbox, sign } from './kit.js?v=c03d6e00';
+import { table } from './table.js?v=c03d6e00';
+import { me as makeMe, buggy } from './me.js?v=c03d6e00';
+import { playground, VIEWS } from './play.js?v=c03d6e00';
+import { lens } from './lens.js?v=c03d6e00';
+import { trail, finish, boards } from './places.js?v=c03d6e00';
+import { K as KS, SEA, G0, AIR, land, coast, r1, r2, roadLine, get, picture, PHONE, stuff, outside, rest as goHome, lensStack, curtain, breathe } from './film.js?v=c03d6e00';
 
 const RN = 1400, LAB = { x: 50.5, z: -1.1 }, GH = { x: 33, z: -1.2, L: 2.75, r: .84 }, STAGE = { x: 40.5, z: -23.4 };
 // the way he drives: off the campus forecourt, west to the sea, north through the fog, and back east
@@ -119,7 +119,7 @@ const NAMES = ['campus', 'campus', 'lab', 'dovvi', 'farm', 'reef', 0, 'drone', '
 const aces = (c, e) => { const m = (r, g, b, M) => [M[0] * r + M[1] * g + M[2] * b, M[3] * r + M[4] * g + M[5] * b, M[6] * r + M[7] * g + M[8] * b], k = e / .6, a = m(c.r * k, c.g * k, c.b * k, [.59719, .35458, .04823, .076, .90834, .01566, .0284, .13383, .83777]).map(v => (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081)); return m(...a, [1.60475, -.53108, -.07367, -.10208, 1.10813, -.00605, -.00327, -.07276, 1.07602]).map(v => clamp(v, 0, 1)); };
 const puff = () => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); for (const [a, b, r, o] of [[64, 64, 62, .55], [46, 70, 40, .4], [82, 58, 42, .4]]) { const g = x.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, `rgba(255,255,255,${o})`); g.addColorStop(.5, `rgba(255,255,255,${o * .45})`); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } return new T.CanvasTexture(c); };
 
-export async function start(canvas, { still = false, small = false, before = () => {}, onFrame, onSky = () => {}, tell = () => {}, step = () => {}, landed = () => {}, dropped = null, force = 0 } = {}) {
+export async function start(canvas, { still = false, small = false, before = () => {}, onFrame, onSky = () => {}, tell = () => {}, step = () => {}, landed = () => {}, nearly = () => {}, dropped = null, force = 0 } = {}) {
   const S = new T.Scene(), J = await get(PHONE ? 'sets-p.json' : 'sets.json', 'json'), FLY = still ? [] : ['farm', 'dovvi', 'lab', 'campus'];
   const detail = await picture('detail.webp').then(t => { const n = 512, c = document.createElement('canvas'); c.width = n * 4; c.height = n; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(t, 0, 0); const d = x.getImageData(0, 0, n * 4, n).data, o = new Uint8Array(n * n * 4); for (let y = 0; y < n; y++) for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) o[(y * n + i) * 4 + k] = d[(y * n * 4 + i + n * [2, 1, 0, 3][k]) * 4]; const q = new T.DataTexture(o, n, n); q.wrapS = q.wrapT = T.RepeatWrapping; q.generateMipmaps = true; q.minFilter = T.LinearMipmapLinearFilter; q.magFilter = T.LinearFilter; q.anisotropy = 1; q.needsUpdate = true; return q; });
   const FM = stuff(J, detail), sets = {}, asked = {}; const load = nm => asked[nm] ||= FM.set(S, nm).then(m => { sets[nm] = m; m.visible = false; m.up = true; return m; });
@@ -267,7 +267,7 @@ void main(){vec2 p=l.xz;float e=.006,h=H(p),hx=H(p+vec2(e,0.)),hz=H(p+vec2(0.,e)
   // he takes off while the places ahead are still arriving; if one is late, the drone slows and hovers until it is there
   const NEED = [['farm', 14], ['dovvi', 21], ['lab', 27], ['campus', 31]], lost = {}; function wait() { let k = 1; if (goal < .9) for (const [n, x] of NEED) if (FLY.includes(n) && !sets[n]?.up && !lost[n]) k = Math.min(k, clamp((x - cam.position.x) / 2.5, 0, 1)); return k; }
   function bring() { for (const n of FLY) load(n).then(m => { if (it < 1 && !m.shown) { m.up = false; later.push(...m.tex); } if (n === 'campus') onCampus?.(m); later.push(() => { m.up = true; }); }, () => { lost[n] = 1; delete asked[n]; }); }
-  function arrive(lag) { if (covW > 0) covW -= lag; if (it < 1) { it = Math.min(1, it + lag / (goal > .02 || rush ? 1.2 : DUR) * wait()); if (it >= 1) sky(s, true); } if (wt < 9) wt += lag; if (it > .86) told = true; if (told && cv < 1) { const c0 = cv; cv = Math.min(1, cv + lag / 1.05); if (c0 < .3 && cv >= .3) landed(); } }
+  function arrive(lag) { if (covW > 0) covW -= lag; if (it < 1) { it = Math.min(1, it + lag / (goal > .02 || rush ? 1.2 : DUR) * wait()); if (it >= 1) sky(s, true); } if (wt < 9) wt += lag; if (it > .86 && !told) { told = true; nearly(); } if (told && cv < 1) { const c0 = cv; cv = Math.min(1, cv + lag / 1.05); if (c0 < .3 && cv >= .3) landed(); } }
   // on a computer he follows the page like something with weight: his speed grows and fades instead of jumping with every push of the wheel
   let sv = 0, sOld = 0; const follow = dt => { if (s !== sOld) sv = 0; const x = s - goal; if (small) s = Math.abs(x) < .0004 ? goal : s - x * (1 - Math.exp(-dt * (Math.abs(x) > 1.2 ? 3 : 4.5))); else if (Math.abs(x) < .0004 && Math.abs(sv) < .004) { s = goal; sv = 0; } else { const w = Math.abs(x) > 1.2 ? 5 : 7, q = (sv + w * x) * dt, e = Math.exp(-w * dt), nx = (x + q) * e; sv = (sv - w * q) * e; if (nx * x <= 0) { s = goal; sv = 0; } else s = goal + nx; } sOld = s; };
   // a fast screen gets every second picture, or every third if that is what this computer manages: an even rhythm looks smoother than a higher but uneven one
