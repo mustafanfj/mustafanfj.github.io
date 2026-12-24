@@ -55,9 +55,16 @@ function rbox(w, h, d, r = .04) { // a box with softened vertical edges and a be
 // text drawn on a small canvas, as a sign in the world
 export function sign(text, w, h, { bg = C.white, fg = C.ink, size = .5, face = 'Gambarino', r = .03, two = true } = {}) {
   const s = 400, c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
-  const x = c.getContext('2d'); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); } x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const x = c.getContext('2d', { willReadFrequently: true }); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); } x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
   const L = [].concat(text), one = c.height * size / L.length; L.forEach((l, i) => { let f = one; x.font = `400 ${f}px "${face}", Georgia, serif`; const k = (c.width * .88) / x.measureText(l).width; if (k < 1) x.font = `400 ${f * k}px "${face}", Georgia, serif`; x.fillText(l, c.width / 2, c.height / 2 + (i - (L.length - 1) / 2) * one * 1.12 + one * .04); });
   const tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; tx.anisotropy = 4;
   return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({ map: tx, transparent: !bg, side: two ? T.DoubleSide : T.FrontSide }));
 }
+// how far each hands-on place has moved in the larger world
+export const TO = { arm: [40.75, -4.05], farm: [29.45, -4.15], reef: [22.5, 0], kick: [34.65, -4.05], drone: [27.5, -23.2] };
 export { T, C, rnd, R, clamp, sm, V, Pile, M, box, cyl, ball, lump, tube, rod, rbox };
+
+// drawings that change while the site runs. Safari wants them kept in ordinary memory; everywhere else they stay on the graphics chip, and go across
+// as plain numbers whose colours are worked out in the last step: Chrome on Windows takes 25 ms to send one drawing any other way
+export const APPLE = /^Apple/.test(navigator.vendor), ctx2 = c => c.getContext('2d', { willReadFrequently: APPLE });
+export const live = (tx, m) => { if (APPLE) tx.colorSpace = T.SRGBColorSpace; else { tx.colorSpace = T.NoColorSpace; m.defines = { ...m.defines, DECODE_VIDEO_TEXTURE: '' }; } return m; };
