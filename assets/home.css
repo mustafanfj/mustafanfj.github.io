@@ -2,7 +2,7 @@
 html{scroll-padding-top:76px;background:var(--bg)}body{overflow-x:clip;background:none}
 h1,h2,h3,h4{margin:0;font-weight:400;text-wrap:balance}p{text-wrap:pretty}:target{outline:none}
 #snap{position:fixed;left:0;top:60px;width:100%;height:calc(100lvh - 60px);z-index:1;pointer-events:none;display:none;transform-origin:50% 55%;will-change:opacity,transform}#world{position:fixed;left:0;top:60px;width:100%;height:calc(100lvh - 60px);z-index:1;pointer-events:none;opacity:0;transition:opacity .7s ease}.on #world{opacity:1}
-.nogl #world{display:none}.nogl body::before{content:"";position:fixed;inset:64px 0 0;background:url(world.webp?v=097ac988) 60% 30%/cover;z-index:-1}
+.nogl #world{display:none}.nogl body::before{content:"";position:fixed;inset:64px 0 0;background:url(world.webp?v=b0792dbc) 60% 30%/cover;z-index:-1}
 .bar{z-index:6;gap:20px;padding-inline:clamp(20px,4vw,48px);min-height:64px}.bl{font-weight:500;text-decoration:none;font-size:15px;min-height:44px;display:flex;align-items:center}.bar .btn{min-height:44px}
 
 .route{position:fixed;z-index:5;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column}
@@ -192,7 +192,7 @@ body::after{display:none}
 /* nothing of the journey shows while the world loads */
 .load .stop,.load .sheet,.load .exp,.load .fin{visibility:hidden}
 /* the overview: a model of the trip on a table. While this card holds still, scrolling drives the little jeep past every place on it */
-#tour{margin-bottom:66svh}#tour::after,.fine #tour::after{height:112svh}
+#tour{margin-bottom:66svh}#tour::after{height:350svh}.fine #tour::after{height:232svh}
 /* there is no card here: he says it himself, standing behind the table. The same words stay on the page for screen readers, and as a plain card where there is no 3D */
 .hello{margin-bottom:62svh}.js:not(.nogl) .hello{margin-bottom:82svh}.js:not(.nogl) #tour .card{top:50svh;height:1px;width:1px;box-shadow:none;background:none;opacity:0;pointer-events:none}.nogl .tp+.tp{margin-top:8px}.nogl #tour::after{height:8svh}
 #talk.big{max-width:min(660px,calc(100vw - 24px))}#talk.mid{max-width:min(462px,calc(100vw - 24px))}#talk:is(.big,.mid) span{font-size:18px;line-height:1.38;padding:14px 20px 15px;border-radius:22px}
